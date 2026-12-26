@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { Range } = require("lumine");
 
 const URL = "https://example.com/manual.pdf?first=1&second=2";
@@ -31,9 +33,9 @@ describe("Shell hyperlink injections", () => {
         buffer.positionForCharacterIndex(index),
         buffer.positionForCharacterIndex(index + URL.length),
       );
-      expect(editor.bufferRangeForScopeAtPosition(`.${LINK_SCOPE}`, range.start)).toEqual(range);
-      expect(editor.scopeDescriptorForBufferPosition(range.end).getScopesArray()).not.toContain(
-        LINK_SCOPE,
+      assert.deepEqual(editor.bufferRangeForScopeAtPosition(`.${LINK_SCOPE}`, range.start), range);
+      assert.ok(
+        !editor.scopeDescriptorForBufferPosition(range.end).getScopesArray().includes(LINK_SCOPE),
       );
     });
   }

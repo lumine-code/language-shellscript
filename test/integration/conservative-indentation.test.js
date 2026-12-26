@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Shell conservative indentation", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-shellscript");
     editor = await lumine.workspace.open("indentation.sh");
     editor.update({ autoIndent: true, tabLength: 2, softTabs: true });
@@ -9,19 +10,20 @@ describe("Shell conservative indentation", () => {
   afterEach(() => editor.destroy());
   async function start(source) {
     editor.setText(source);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
 
   it("indents then and else bodies and aligns their closing fi", async () => {
     await start("if true; then\necho one\nelse\necho two\nfi");
     await editor.autoIndentBufferRows(0, 4);
-    expect(editor.getText()).toBe("if true; then\n  echo one\nelse\n  echo two\nfi");
+    assert.equal(editor.getText(), "if true; then\n  echo one\nelse\n  echo two\nfi");
   });
 
   it("indents case patterns and their bodies separately", async () => {
     await start('case "$value" in\none)\necho one\n;;\ntwo)\necho two\n;;\nesac');
     await editor.autoIndentBufferRows(0, 7);
-    expect(editor.getText()).toBe(
+    assert.equal(
+      editor.getText(),
       'case "$value" in\n  one)\n    echo one\n    ;;\n  two)\n    echo two\n    ;;\nesac',
     );
   });
@@ -31,7 +33,7 @@ describe("Shell conservative indentation", () => {
       await start('case "$value" in\n  one)\n    echo one\n    ' + token + "\nesac");
       editor.setCursorBufferPosition([3, Infinity]);
       await editor.insertNewline();
-      expect(editor.lineTextForBufferRow(4)).toBe("  ");
+      assert.equal(editor.lineTextForBufferRow(4), "  ");
     }
   });
 
@@ -39,7 +41,7 @@ describe("Shell conservative indentation", () => {
     await start("run() {\n}");
     editor.setCursorBufferPosition([0, Infinity]);
     await editor.insertNewline();
-    expect(editor.lineTextForBufferRow(1)).toBe("  ");
+    assert.equal(editor.lineTextForBufferRow(1), "  ");
   });
 
   it("dedents a typed closing brace", async () => {
@@ -47,7 +49,7 @@ describe("Shell conservative indentation", () => {
     editor.setCursorBufferPosition([2, Infinity]);
     await editor.insertText("}", { autoIndent: true, autoDecreaseIndent: true });
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(2)).toBe("}");
+    assert.equal(editor.lineTextForBufferRow(2), "}");
   });
 
   it("does not add indentation after complete one-line constructs or a comment", async () => {
@@ -59,7 +61,7 @@ describe("Shell conservative indentation", () => {
       await start(source);
       editor.setCursorBufferPosition([0, Infinity]);
       await editor.insertNewline();
-      expect(editor.lineTextForBufferRow(1)).toBe("");
+      assert.equal(editor.lineTextForBufferRow(1), "");
     }
   });
 
@@ -70,7 +72,7 @@ describe("Shell conservative indentation", () => {
     ]) {
       await start(source);
       await editor.autoIndentBufferRows(0, editor.getLastBufferRow());
-      expect(editor.getText()).toBe(source);
+      assert.equal(editor.getText(), source);
     }
   });
 });

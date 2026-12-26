@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("shellscript editing settings", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     editor = null;
     await lumine.packages.activatePackage("language-shellscript");
   });
@@ -10,7 +11,7 @@ describe("shellscript editing settings", () => {
     editor ??= await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName(scope));
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     editor.update({ autoIndent: false });
   }
   it("selects supported shell interpreters with no final newline and env -S", () => {
@@ -21,14 +22,14 @@ describe("shellscript editing settings", () => {
         "#!/usr/bin/env -S " + shell + " -eu",
         "#!/bin/" + shell + "\r\n",
       ])
-        expect(lumine.grammars.selectGrammar("script", text).scopeName).toBe("source.shell");
+        assert.equal(lumine.grammars.selectGrammar("script", text).scopeName, "source.shell");
     for (const shell of ["sh.exe", "bash.exe", "zsh.exe"])
       for (const text of [
         "#!/usr/bin/" + shell,
         "#!/usr/bin/env " + shell,
         "#!/usr/bin/env.exe -S " + shell + " -eu",
       ])
-        expect(lumine.grammars.selectGrammar("script", text).scopeName).toBe("source.shell");
+        assert.equal(lumine.grammars.selectGrammar("script", text).scopeName, "source.shell");
     for (const text of [
       "#!/usr/bin/env fish",
       "#!/bin/csh",
@@ -38,27 +39,31 @@ describe("shellscript editing settings", () => {
       "#!/usr/bin/env.exe -S python -c sh.exe",
       "#!/usr/bin/python -c sh",
     ])
-      expect(lumine.grammars.selectGrammar("script", text).scopeName).not.toBe("source.shell");
+      assert.notEqual(lumine.grammars.selectGrammar("script", text).scopeName, "source.shell");
   });
   it("keeps supported modelines in the supplied second prefix row", () => {
     for (const shell of ["sh", "bash", "ksh", "zsh"])
-      expect(
+      assert.equal(
         lumine.grammars.selectGrammar("modeline", "# Header\n# vim: set ft=" + shell + ":")
           .scopeName,
-      ).toBe("source.shell");
-    expect(
+        "source.shell",
+      );
+    assert.notEqual(
       lumine.grammars.selectGrammar("modeline", "# Header\n# More\n# vim: set ft=bash:").scopeName,
-    ).not.toBe("source.shell");
+      "source.shell",
+    );
     for (const name of ["shorthand", "bashful", "kshader", "zshader", "zsh-extra"])
-      expect(lumine.grammars.selectGrammar("modeline", "# vim: set ft=" + name + ":").scopeName)
-        .withContext(name)
-        .not.toBe("source.shell");
+      assert.notEqual(
+        lumine.grammars.selectGrammar("modeline", "# vim: set ft=" + name + ":").scopeName,
+        "source.shell",
+        name,
+      );
   });
   it("keeps the line comment syntax for scripts selected by their shebang", async () => {
     await start("source.shell", "printf value");
     await editor.toggleLineCommentsForBufferRows(0, 0);
-    expect(editor.getText()).toBe("# printf value");
+    assert.equal(editor.getText(), "# printf value");
     await editor.toggleLineCommentsForBufferRows(0, 0);
-    expect(editor.getText()).toBe("printf value");
+    assert.equal(editor.getText(), "printf value");
   });
 });

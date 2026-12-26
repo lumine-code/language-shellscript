@@ -1,14 +1,16 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 describe("Shell Script function snippets in native editors", () => {
   let editor, service, packagePath, lease;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.returnValue(Promise.resolve());
-    spyOn(lumine.application, "openWindow").and.returnValue(Promise.resolve());
-    spyOn(lumine.clipboard, "read").and.returnValue(Promise.resolve(""));
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(lumine.clipboard, "read", async () => "");
     packagePath = (await lumine.packages.activatePackage("language-shellscript")).path;
     lease = lumine.packages.serviceHub.consume("snippets", "^1.0.0", (provider) => {
       service = provider;
@@ -39,16 +41,17 @@ describe("Shell Script function snippets in native editors", () => {
     editor.setCursorBufferPosition([1, 0]);
     editor.insertText('  echo "$1"\n');
     await editor.languageMode.atTransactionEnd();
-    expect(editor.lineTextForBufferRow(0)).toBe("function name() {");
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
-    expect(editor.languageMode.tree.rootNode.descendantsOfType("function_definition").length).toBe(
+    assert.equal(editor.lineTextForBufferRow(0), "function name() {");
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
+    assert.equal(
+      editor.languageMode.tree.rootNode.descendantsOfType("function_definition").length,
       1,
     );
   });
 
   it("preserves the ordinary Bash interpreter snippet", async () => {
     await expand("#!/usr/bin/env bash");
-    expect(editor.getText()).toBe("#!/usr/bin/env bash\n");
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.getText(), "#!/usr/bin/env bash\n");
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
   });
 });
